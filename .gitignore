@@ -1,0 +1,22 @@
+# Swift Package Manager & build artifacts
+.build/
+build/
+Packages/
+Package.pins
+Package.resolved
+*.xcodeproj
+
+# Xcode / SwiftPM IDE state
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcworkspace
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Local generated configs
+ds4-config.json
