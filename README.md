@@ -1,52 +1,68 @@
+<div align="center">
+
+<img src="assets/icon.png" alt="DSMac App Icon" width="128" height="128" />
+
 # DSMac
 
-**Use your PlayStation controller's trackpad, motion gyro, and buttons to control macOS.**
+**Native PlayStation controller trackpad, gyro mouse, and shortcut control for macOS.**
 
-DSMac is a lightweight macOS menu bar utility that turns a **PlayStation 4 (DualShock 4)** controller into a smooth multi-touch trackpad, gyro pointer, and shortcut controller over **USB** or **Bluetooth**.
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-000000?style=flat&logo=apple&logoColor=white)](#download--install)
+[![Universal Binary](https://img.shields.io/badge/Arch-Apple%20Silicon%20%26%20Intel-0071e3?style=flat)](#download--install)
+[![Latest Release](https://img.shields.io/github/v/release/sarbikbetal/DSMac?style=flat&label=Release&color=2ea043)](https://github.com/sarbikbetal/DSMac/releases/latest)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue?style=flat)](LICENSE)
+
+<a href="https://github.com/sarbikbetal/DSMac/releases/latest/download/DSMac.dmg">
+  <img src="https://raw.githubusercontent.com/machiav3lli/oandbackupx/034b226cea5c1b30eb4f6a6f313e4dadcbb0ece4/badge_github.png" alt="Get it on GitHub" height="72" />
+</a>
+
+<p>
+  <img src="assets/overview.png" alt="DSMac Overview Settings" height="330" />
+  &nbsp;&nbsp;
+  <img src="assets/menubar.png" alt="DSMac Menu Bar Quick Controls" height="330" />
+</p>
+
+<p>
+  <sub><a href="assets"><b>Browse all screenshots</b> (Trackpad, Gyroscope, Buttons, Game &amp; System) →</a></sub>
+</p>
+
+</div>
 
 ---
+
+## Overview
+
+**DSMac** is a lightweight, zero-dependency macOS menu bar app that turns a **PlayStation 4 (DualShock 4)** controller into a responsive multi-touch trackpad, motion pointer, and desktop shortcut controller over **USB** or **Bluetooth**.
 
 ## Features
 
-- **Multi-Touch Trackpad** — Smooth 1-finger cursor movement with pointer acceleration & micro-jitter stabilization, tap-to-click, physical pad click & drag, 2-finger inertial scrolling, and native pinch-to-zoom.
-- **Gyroscope Pointer** — Point and aim by tilting your controller (hold `L2` or keep always active), with automatic drift calibration when the controller rests still.
-- **Customizable Buttons** — Assign clicks, browser Back/Forward, Mission Control, Play/Pause, Undo, or Escape to controller triggers, bumpers, and face buttons.
-- **Automatic Game Mode** — Automatically switches to **Trackpad Only** whenever a fullscreen game is active (or for specific apps you choose), so games get clean controller input without double-inputs.
-- **Menu Bar Quick Controls** — Check battery %, connection type (USB / Bluetooth), and live polling rate, or tweak pointer and gyro speeds directly from the menu bar.
-
----
+- **Multi-Touch Trackpad** — Smooth 1-finger cursor control with pointer acceleration & micro-jitter stabilization, tap-to-click, physical pad click & drag, 2-finger inertial scrolling, and native pinch-to-zoom.
+- **Gyroscope Pointer** — Point and aim by tilting your controller (hold `L2` or keep always active), with deadzone tuning and automatic stationary drift calibration.
+- **Customizable Buttons** — Bind clicks, browser Back/Forward, Mission Control, Play/Pause, Undo, or Escape to controller triggers, bumpers, and face buttons.
+- **Automatic Game Pass-Through** — Detects fullscreen games (plus custom per-app rules) and switches to **Trackpad Only** automatically so games receive clean controller inputs without double-actions.
+- **Menu Bar Quick Controls** — Monitor live battery %, connection mode (USB / Bluetooth), and polling rate (Hz), or adjust pointer and gyro sensitivity straight from the menu bar.
 
 ## Download & Install
 
-**Requires macOS 13 (Ventura) or later** · Universal app (Apple Silicon & Intel)
+1. Click the [**Get it on GitHub**](https://github.com/sarbikbetal/DSMac/releases/latest/download/DSMac.dmg) button above to download the latest **`DSMac.dmg`** (or browse versions on [**Releases**](https://github.com/sarbikbetal/DSMac/releases)).
+2. Open **`DSMac.dmg`** and drag **`DSMac.app`** into **`Applications`**.
+3. Launch **`DSMac`** from Applications, then grant **Accessibility** and **Input Monitoring** in **System Settings → Privacy & Security** when prompted.
 
-1. Download the latest **`DSMac-<version>.dmg`** from the [**Releases**](../../releases) page.
-2. Open the `.dmg` file and drag **`DSMac`** into your **`Applications`** folder.
-3. Launch **`DSMac`** from Applications:
-   - *First-launch note:* Because DSMac is distributed directly as free open-source software outside the Mac App Store, macOS may ask you to confirm opening it. **Right-click `DSMac.app` → Open** (or go to **System Settings → Privacy & Security → Open Anyway**).
-4. Grant the two required macOS permissions when prompted:
-   - **Accessibility** — lets DSMac move the cursor, click, scroll, and trigger shortcuts.
-   - **Input Monitoring** — lets DSMac read trackpad and motion sensor data from your controller.
-
-Once running, look for the **controller icon** in your macOS menu bar.
-
----
+> [!NOTE]
+> **First launch on macOS:** Because DSMac is distributed directly as free open-source software outside the Mac App Store, macOS Gatekeeper may ask for confirmation the first time you open it. **Right-click `DSMac.app` → Open** (or go to **System Settings → Privacy & Security → Open Anyway**).
 
 ## Connecting Your Controller
 
 - **USB:** Plug your controller directly into your Mac with a USB data cable.
-- **Bluetooth:** Hold the **PS + Share** buttons on your DualShock 4 until the light bar flashes rapidly, then pair **Wireless Controller** in **System Settings → Bluetooth**.
+- **Bluetooth:** Hold **PS + Share** on your DualShock 4 until the light bar flashes rapidly, then pair **Wireless Controller** in **System Settings → Bluetooth**.
 
-DSMac detects your controller automatically as soon as it connects.
-
----
+Once connected, click the **controller icon** in the macOS menu bar to adjust speeds or open **Settings…**.
 
 ## Default Controls
 
 | Controller Input | macOS Action |
 | :--- | :--- |
 | **1-finger slide on trackpad** | Move cursor |
-| **1-finger tap / pad click** | Left click (hold click + slide to drag) |
+| **1-finger tap / pad click** | Left click *(hold click + slide to drag)* |
 | **2-finger tap / right-side click** | Right click |
 | **2-finger slide** | 2D vertical & horizontal scroll with momentum |
 | **2-finger pinch / spread** | Zoom in / out |
@@ -56,15 +72,11 @@ DSMac detects your controller automatically as soon as it connects.
 | **`L1` / `R1`** | Navigate Back (`⌘[`) / Forward (`⌘]`) |
 | **`Options`** | Mission Control (`⌃↑`) |
 
-Every feature section (**Trackpad**, **Gyroscope**, **Buttons**, and **Game & System**) can be customized or toggled on/off independently from **Settings…** in the menu bar popover.
+Every section (**Trackpad**, **Gyroscope**, **Buttons**, and **Game & System**) can be customized or toggled on/off independently.
 
----
+## Contributing & Building from Source
 
-## Building from Source & Contributing
-
-Want to build DSMac yourself or contribute? See [**DEVELOPMENT.md**](DEVELOPMENT.md) for architecture details, build scripts, and testing instructions.
-
----
+Interested in building DSMac locally or contributing? See [**DEVELOPMENT.md**](DEVELOPMENT.md) for architecture notes, build scripts, and unit tests.
 
 ## License
 

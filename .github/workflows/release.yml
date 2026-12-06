@@ -57,8 +57,8 @@ jobs:
       - name: Upload DMG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DSMac-${{ steps.meta.outputs.version }}-dmg
-          path: build/DSMac-${{ steps.meta.outputs.version }}.dmg
+          name: DSMac-dmg
+          path: build/DSMac.dmg
 
       - name: Publish GitHub Release
         if: >-
@@ -68,7 +68,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
-          DMG: build/DSMac-${{ steps.meta.outputs.version }}.dmg
+          DMG: build/DSMac.dmg
         run: |
           SHA="$(shasum -a 256 "$DMG")"
           if gh release view "${TAG}" >/dev/null 2>&1; then

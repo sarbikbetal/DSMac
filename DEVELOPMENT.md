@@ -17,10 +17,13 @@ DSMac is written in pure **Swift 6** using **Swift Package Manager** and native 
 ├── .github/workflows/
 │   └── release.yml            # CI workflow: runs tests, builds Universal DMG, publishes GitHub Releases
 ├── Package.swift              # SwiftPM manifest (DS4Core, InputMapper, DSMac, DS4Tests)
+├── assets/
+│   ├── icon.png               # Rendered macOS squircle app icon for documentation
+│   └── logo-foreground.png    # Cropped holographic gamepad foreground layer for AppIcon
 ├── scripts/
 │   ├── build-dmg.sh           # Builds Universal DSMac.app + /Applications symlink into a compressed UDZO .dmg
 │   ├── bundle-app.sh          # Compiles release binary, generates AppIcon.icns & Info.plist, ad-hoc signs .app
-│   └── generate-icon.swift    # Renders multi-resolution AppIcon.iconset via CoreGraphics
+│   └── generate-icon.swift    # Composites dark grainy squircle + logo-foreground.png into AppIcon.iconset
 ├── Sources/
 │   ├── DS4Core/               # Low-level IOKit HID discovery, USB/BT IMU calibration, packet parser
 │   ├── InputMapper/           # Trackpad gesture state machine, gyro filter, MappingEngine, CGEventEmitter
@@ -90,13 +93,13 @@ UNIVERSAL=0 ./scripts/bundle-app.sh
 ./scripts/build-dmg.sh
 ```
 
-Produces `build/DSMac-0.1.0.dmg` (compressed `UDZO` image containing `DSMac.app` and an `/Applications` drag-and-drop shortcut) and prints its SHA-256 checksum.
+Produces `build/DSMac.dmg` (compressed `UDZO` image containing `DSMac.app` and an `/Applications` drag-and-drop shortcut) and prints its SHA-256 checksum.
 
 Environment variables supported by `bundle-app.sh` / `build-dmg.sh`:
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `VERSION` | `0.1.0` | `CFBundleShortVersionString` and `.dmg` filename version |
+| `VERSION` | `0.1.0` | `CFBundleShortVersionString` embedded in `DSMac.app` |
 | `BUILD_NUMBER` | `1` | `CFBundleVersion` |
 | `UNIVERSAL` | `1` | Set to `0` to build for host architecture only |
 | `CODESIGN_IDENTITY` | `-` | Signing identity passed to `codesign --sign` (`-` = ad-hoc) |
@@ -105,7 +108,7 @@ Environment variables supported by `bundle-app.sh` / `build-dmg.sh`:
 
 ## Cutting a GitHub Release
 
-Pushing any `v*` tag triggers `.github/workflows/release.yml`, which runs `swift test`, builds the universal `DSMac-<version>.dmg` on `macos-latest`, and publishes a GitHub Release with auto-generated release notes:
+Pushing any `v*` tag triggers `.github/workflows/release.yml`, which runs `swift test`, builds the universal `DSMac.dmg` on `macos-latest`, and publishes a GitHub Release with auto-generated release notes:
 
 ```bash
 git tag v0.1.0

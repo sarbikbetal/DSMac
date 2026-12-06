@@ -3,12 +3,12 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="DSMac"
-VERSION="${VERSION:-0.1.0}"
-DMG_NAME="${APP_NAME}-${VERSION}.dmg"
+DMG_NAME="${APP_NAME}.dmg"
 DMG_PATH="$ROOT_DIR/build/${DMG_NAME}"
 STAGING_DIR="$ROOT_DIR/build/dmg-staging"
 BUNDLE_DIR="$ROOT_DIR/build/${APP_NAME}.app"
 
+VERSION="${VERSION:-0.1.0}"
 # 1. Build universal DSMac.app bundle
 VERSION="$VERSION" "$ROOT_DIR/scripts/bundle-app.sh"
 
