@@ -14,6 +14,9 @@ final class DS4ControllerStore: ObservableObject {
     @Published var config: MappingConfig {
         didSet {
             engine.config = config
+            if !config.gyro.enabled || config.gyro.mode == .off {
+                isGyroActiveNow = false
+            }
             saveConfig()
             evaluateFrontmostApplication()
             syncHIDSeizureState()
@@ -59,7 +62,7 @@ final class DS4ControllerStore: ObservableObject {
     init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser
-        let dir = appSupport.appendingPathComponent("DS4Bar", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("DSMac", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("config.json")
         self.configURL = url

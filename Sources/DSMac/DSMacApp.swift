@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-final class DS4BarAppDelegate: NSObject, NSApplicationDelegate {
+final class DSMacAppDelegate: NSObject, NSApplicationDelegate {
     var onTerminate: (() -> Void)?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -15,8 +15,8 @@ final class DS4BarAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct DS4BarApp: App {
-    @NSApplicationDelegateAdaptor(DS4BarAppDelegate.self) private var appDelegate
+struct DSMacApp: App {
+    @NSApplicationDelegateAdaptor(DSMacAppDelegate.self) private var appDelegate
     @StateObject private var store = DS4ControllerStore()
 
     var body: some Scene {
@@ -36,10 +36,11 @@ struct DS4BarApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("DS4Bar Settings", id: "controls") {
+        Window("DSMac Settings", id: "controls") {
             ControlsWindowView(store: store)
         }
-        .defaultSize(width: 740, height: 540)
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .defaultSize(width: 760, height: 560)
     }
 
     private var menuBarIconName: String {

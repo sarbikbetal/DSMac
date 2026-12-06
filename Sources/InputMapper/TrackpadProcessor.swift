@@ -95,7 +95,7 @@ public final class TrackpadProcessor {
     private var gestureHadPhysicalClick: Bool = false
 
     // Physical touchpad click state
-    private var heldPhysicalButton: MouseButton?
+    public private(set) var heldPhysicalButton: MouseButton?
 
     // Two-finger gesture disambiguation (2D scroll/pan vs pinch)
     private enum TwoFingerMode {

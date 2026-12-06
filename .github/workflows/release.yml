@@ -1,0 +1,66 @@
+name: Release DMG
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string (e.g., 0.1.0)"
+        required: false
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Determine version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER="${{ inputs.version || '0.1.0' }}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Universal DSMac.dmg
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: ./scripts/build-dmg.sh
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSMac-${{ steps.meta.outputs.version }}-dmg
+          path: build/DSMac-${{ steps.meta.outputs.version }}.dmg
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DMG="build/DSMac-${{ steps.meta.outputs.version }}.dmg"
+          SHA="$(shasum -a 256 "$DMG")"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$DMG" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "$DMG" \
+              --title "DSMac ${GITHUB_REF_NAME}" \
+              --generate-notes \
+              --notes-start-tag "$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || echo '')" || \
+            gh release create "${GITHUB_REF_NAME}" "$DMG" \
+              --title "DSMac ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
+          echo "Published ${DMG} (${SHA})"

@@ -288,4 +288,50 @@ struct ProcessorTests {
         #expect(!sink.moves.isEmpty)
         #expect(sink.moves.last!.0 > 0 && sink.moves.last!.1 > 0)
     }
+
+    @Test("Independent feature toggles disable only their own subsystem and release held inputs")
+    func independentSubsystemToggles() {
+        let sink = RecordingSink()
+        var config = MappingConfig()
+        config.gyro.mode = .always
+        config.gyro.smoothingAlpha = 1.0
+        config.gyro.autoBiasEnabled = false
+        let engine = MappingEngine(config: config, sink: sink)
+
+        // Hold physical touchpad click and L1 button
+        engine.process(state: makeState(
+            time: 1.0,
+            buttons: [.touchpad, .l1],
+            f0: DS4TouchFinger(isActive: true, trackingID: 1, x: 500, y: 400)
+        ))
+        #expect(sink.buttonChanges.last?.0 == .left && sink.buttonChanges.last?.1 == true)
+        #expect(sink.keys.last?.0 == 33 && sink.keys.last?.2 == true)
+
+        // 1. Disabling trackpad releases held physical click, keeps gyro & buttons active
+        engine.config.trackpad.enabled = false
+        #expect(sink.buttonChanges.last?.0 == .left && sink.buttonChanges.last?.1 == false)
+        let prevMoves = sink.moves.count
+        engine.process(state: makeState(
+            time: 1.01,
+            buttons: [.l1],
+            roll: -30,
+            f0: DS4TouchFinger(isActive: true, trackingID: 1, x: 540, y: 400)
+        ))
+        // Gyro moved cursor even though trackpad was disabled
+        #expect(sink.moves.count > prevMoves)
+
+        // 2. Disabling buttons releases held L1 key, keeps gyro active
+        engine.config.buttons.enabled = false
+        #expect(sink.keys.last?.0 == 33 && sink.keys.last?.2 == false)
+        let prevKeys = sink.keys.count
+        engine.process(state: makeState(time: 1.02, r2: 200, buttons: [.cross], roll: -30))
+        #expect(sink.keys.count == prevKeys)
+        #expect(sink.buttonChanges.last?.0 == .left && sink.buttonChanges.last?.1 == false)
+
+        // 3. Disabling gyro stops cursor movement while re-enabled trackpad works alone
+        engine.config.gyro.enabled = false
+        let movesBeforeDisabledGyro = sink.moves.count
+        engine.process(state: makeState(time: 1.03, pitch: 50, roll: -50))
+        #expect(sink.moves.count == movesBeforeDisabledGyro)
+    }
 }

@@ -6,6 +6,8 @@ import SwiftUI
 struct MenuBarPopoverView: View {
     @ObservedObject var store: DS4ControllerStore
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
+    @State private var popoverWindow: NSWindow?
 
     private var isTrackpadOnlyEffective: Bool {
         store.effectiveMode == .trackpadOnly
@@ -35,7 +37,8 @@ struct MenuBarPopoverView: View {
             footerBar
         }
         .padding(12)
-        .frame(width: 328)
+        .frame(width: 348)
+        .background(PopoverWindowReader(window: $popoverWindow))
     }
 
     private var deviceStatusCard: some View {
@@ -70,7 +73,7 @@ struct MenuBarPopoverView: View {
 
                         HStack(spacing: 5) {
                             StatusPill(
-                                text: device.transport.rawValue,
+                                text: device.transport == .bluetooth ? "BT" : device.transport.rawValue,
                                 icon: device.transport == .bluetooth ? "wave.3.right" : "cable.connector",
                                 tint: .blue
                             )
@@ -85,6 +88,7 @@ struct MenuBarPopoverView: View {
                                 Text("\(Int(store.packetRateHz.rounded())) Hz")
                                     .font(.system(size: 10, design: .monospaced))
                                     .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
                         }
                     } else {
@@ -191,7 +195,8 @@ struct MenuBarPopoverView: View {
                 value: $store.config.trackpad.sensitivity,
                 range: 0.2...2.5,
                 step: 0.05,
-                format: "%.2fx"
+                format: "%.2fx",
+                isDisabled: !store.config.trackpad.enabled
             )
 
             Divider()
@@ -211,7 +216,20 @@ struct MenuBarPopoverView: View {
                     }
                 }
 
-                Picker("Gyro Activation", selection: $store.config.gyro.mode) {
+                Picker(
+                    "Gyro Activation",
+                    selection: Binding(
+                        get: { store.config.gyro.enabled ? store.config.gyro.mode : .off },
+                        set: { newMode in
+                            if newMode == .off {
+                                store.config.gyro.enabled = false
+                            } else {
+                                store.config.gyro.enabled = true
+                                store.config.gyro.mode = newMode
+                            }
+                        }
+                    )
+                ) {
                     Text("L2 Hold").tag(GyroActivationMode.l2)
                     Text("Always").tag(GyroActivationMode.always)
                     Text("Off").tag(GyroActivationMode.off)
@@ -234,7 +252,7 @@ struct MenuBarPopoverView: View {
                     range: 1.0...30.0,
                     step: 0.5,
                     format: "%.1f",
-                    isDisabled: isTrackpadOnlyEffective || store.config.gyro.mode == .off
+                    isDisabled: isTrackpadOnlyEffective || !store.config.gyro.enabled || store.config.gyro.mode == .off
                 )
             }
         }
@@ -243,8 +261,16 @@ struct MenuBarPopoverView: View {
     private var footerBar: some View {
         HStack(spacing: 8) {
             Button {
+                let panelToClose = popoverWindow ?? NSApp.keyWindow
                 openWindow(id: "controls")
-                NSApp.activate(ignoringOtherApps: true)
+                dismiss()
+                DispatchQueue.main.async {
+                    panelToClose?.orderOut(nil)
+                    NSApp.activate(ignoringOtherApps: true)
+                    for window in NSApp.windows where window !== panelToClose && window.canBecomeMain {
+                        window.makeKeyAndOrderFront(nil)
+                    }
+                }
             } label: {
                 Label("Settings...", systemImage: "gearshape.fill")
                     .frame(maxWidth: .infinity)
@@ -256,7 +282,7 @@ struct MenuBarPopoverView: View {
                 store.shutdown()
                 NSApplication.shared.terminate(nil)
             } label: {
-                Label("Quit DS4Bar", systemImage: "power")
+                Label("Quit DSMac", systemImage: "power")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
@@ -264,5 +290,27 @@ struct MenuBarPopoverView: View {
             .keyboardShortcut("q")
         }
         .padding(.top, 2)
+    }
+}
+
+private struct PopoverWindowReader: NSViewRepresentable {
+    @Binding var window: NSWindow?
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { [weak view] in
+            if let win = view?.window {
+                window = win
+            }
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if let win = nsView.window, window !== win {
+            DispatchQueue.main.async {
+                window = win
+            }
+        }
     }
 }

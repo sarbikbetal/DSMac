@@ -6,6 +6,23 @@ public final class MappingEngine {
         didSet {
             trackpadProcessor.config = config.trackpad
             gyroProcessor.config = config.gyro
+
+            if oldValue.trackpad.enabled && !config.trackpad.enabled {
+                if let held = trackpadProcessor.heldPhysicalButton {
+                    sink.setMouseButton(held, down: false)
+                }
+                trackpadProcessor.reset()
+            }
+
+            if (oldValue.gyro.enabled && !config.gyro.enabled) ||
+                (oldValue.gyro.mode != .off && config.gyro.mode == .off) {
+                gyroProcessor.reset()
+            }
+
+            if oldValue.buttons.enabled && !config.buttons.enabled {
+                releaseButtonBindings()
+            }
+
             if effectiveModeOverride == nil {
                 applyModeTransition(to: config.mode)
             }
@@ -119,8 +136,8 @@ public final class MappingEngine {
             sink.clickMouse(tap)
         }
 
-        // 5. Configurable button bindings (disabled in trackpadOnly / Game Mode)
-        guard isFullMode else { return }
+        // 5. Configurable button bindings (disabled in trackpadOnly / Game Mode or when buttons are disabled)
+        guard isFullMode && config.buttons.enabled else { return }
         processButtonBinding(
             id: "r2",
             pressed: state.r2Trigger >= config.buttons.r2Threshold,

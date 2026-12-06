@@ -8,19 +8,20 @@ struct PopoverCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let base = VStack(alignment: .leading, spacing: 10) {
             content
         }
-        .padding(11)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(Color.primary.opacity(0.055))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75)
-        )
+
+        if #available(macOS 26.0, *) {
+            base.glassEffect(.regular, in: shape)
+        } else {
+            base
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.75))
+        }
     }
 }
 
@@ -39,6 +40,7 @@ struct StatusPill: View {
                 .font(.system(size: 10, weight: .semibold))
                 .lineLimit(1)
         }
+        .fixedSize(horizontal: true, vertical: false)
         .padding(.horizontal, 7)
         .padding(.vertical, 2.5)
         .background(tint.opacity(0.15), in: Capsule())

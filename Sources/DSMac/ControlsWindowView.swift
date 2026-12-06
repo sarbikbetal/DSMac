@@ -13,7 +13,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .overview: return "gauge.with.dots.needle.33percent"
+        case .overview: return "square.grid.2x2.fill"
         case .trackpad: return "hand.draw.fill"
         case .gyroscope: return "gyroscope"
         case .buttons: return "gamecontroller.fill"
@@ -84,39 +84,156 @@ private enum ButtonActionPreset: String, CaseIterable, Identifiable {
     }
 }
 
+struct RemoveSidebarToggleModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.toolbar(removing: .sidebarToggle)
+        } else {
+            content
+        }
+    }
+}
+
 struct ControlsWindowView: View {
     @ObservedObject var store: DS4ControllerStore
     @State private var selectedSection: SettingsSection = .overview
     @State private var linkGyroAxes: Bool = true
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             sidebar
-                .navigationSplitViewColumnWidth(min: 195, ideal: 210, max: 230)
+                .navigationSplitViewColumnWidth(min: 205, ideal: 220, max: 250)
+                .modifier(RemoveSidebarToggleModifier())
         } detail: {
-            VStack(spacing: 0) {
-                detailHeader(for: selectedSection)
-                Divider()
-                detailBody(for: selectedSection)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(nsColor: .windowBackgroundColor))
+            detailContent(for: selectedSection)
         }
-        .frame(minWidth: 700, idealWidth: 740, minHeight: 500, idealHeight: 540)
+        .navigationSplitViewStyle(.balanced)
+        .background(SidebarToggleRemover())
+        .frame(minWidth: 720, idealWidth: 760, minHeight: 500, idealHeight: 560)
         .onAppear {
             linkGyroAxes = abs(store.config.gyro.sensitivityX - store.config.gyro.sensitivityY) < 0.01
         }
     }
 
-    private var sidebar: some View {
-        List(SettingsSection.allCases, selection: $selectedSection) { section in
-            HStack(spacing: 10) {
-                SettingsIconBadge(systemName: section.icon, color: section.badgeColor)
-                Text(section.rawValue)
-                    .font(.system(size: 13, weight: .medium))
+    @ViewBuilder
+    private func detailContent(for section: SettingsSection) -> some View {
+        detailBody(for: section)
+            .navigationTitle("")
+            .modifier(RemoveSidebarToggleModifier())
+            .toolbar {
+                detailToolbar(for: section)
             }
-            .padding(.vertical, 3)
-            .tag(section)
+    }
+
+    @ToolbarContentBuilder
+    private func detailToolbar(for section: SettingsSection) -> some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            ToolbarItem(placement: .navigation) {
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: 21, height: 1)
+                    Text(section.rawValue)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.primary)
+                }
+            }
+            .sharedBackgroundVisibility(.hidden)
+
+            ToolbarSpacer(.flexible)
+
+            ToolbarItem(placement: .primaryAction) {
+                HStack(spacing: 0) {
+                    sectionToggle(for: section)
+                    Color.clear.frame(width: 22, height: 1)
+                }
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) {
+                Text(section.rawValue)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.primary)
+            }
+
+            ToolbarItem(placement: .primaryAction) {
+                sectionToggle(for: section)
+            }
+        }
+    }
+
+    private func subtitleHeaderSection(for section: SettingsSection) -> some View {
+        Section {
+            EmptyView()
+        } header: {
+            Text(section.subtitle)
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .textCase(nil)
+        }
+    }
+
+    private func sectionToggle(for section: SettingsSection) -> some View {
+        Toggle(section.rawValue, isOn: toggleBinding(for: section))
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .labelsHidden()
+            .help(toggleHelp(for: section))
+    }
+
+    private var isGyroEnabled: Bool {
+        store.config.gyro.enabled && store.config.gyro.mode != .off
+    }
+
+    private func toggleBinding(for section: SettingsSection) -> Binding<Bool> {
+        switch section {
+        case .overview:
+            return $store.isMappingEnabled
+        case .trackpad:
+            return $store.config.trackpad.enabled
+        case .gyroscope:
+            return Binding(
+                get: { store.config.gyro.enabled && store.config.gyro.mode != .off },
+                set: { enabled in
+                    store.config.gyro.enabled = enabled
+                    if enabled && store.config.gyro.mode == .off {
+                        store.config.gyro.mode = .l2
+                    }
+                }
+            )
+        case .buttons:
+            return $store.config.buttons.enabled
+        case .gameAndSystem:
+            return $store.config.gameMode.enabled
+        }
+    }
+
+    private func toggleHelp(for section: SettingsSection) -> String {
+        switch section {
+        case .overview:
+            return store.isMappingEnabled ? "All controller mapping enabled" : "All controller mapping paused"
+        case .trackpad:
+            return store.config.trackpad.enabled ? "Trackpad enabled" : "Trackpad disabled"
+        case .gyroscope:
+            return isGyroEnabled ? "Gyroscope enabled" : "Gyroscope disabled"
+        case .buttons:
+            return store.config.buttons.enabled ? "Button bindings enabled" : "Button bindings disabled"
+        case .gameAndSystem:
+            return store.config.gameMode.enabled ? "Automatic Game Pass-Through enabled" : "Automatic Game Pass-Through disabled"
+        }
+    }
+
+    private var sidebar: some View {
+        List(selection: $selectedSection) {
+            Section("Controls") {
+                ForEach([SettingsSection.overview, .trackpad, .gyroscope, .buttons]) { section in
+                    Label(section.rawValue, systemImage: section.icon)
+                        .tag(section)
+                }
+            }
+
+            Section("System") {
+                Label(SettingsSection.gameAndSystem.rawValue, systemImage: SettingsSection.gameAndSystem.icon)
+                    .tag(SettingsSection.gameAndSystem)
+            }
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) {
@@ -125,60 +242,41 @@ struct ControlsWindowView: View {
     }
 
     private var sidebarStatusFooter: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Divider()
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(store.connectedDevice != nil ? (store.isMappingEnabled ? Color.green : Color.orange) : Color.secondary.opacity(0.4))
-                    .frame(width: 8, height: 8)
+        let row = HStack(spacing: 9) {
+            Circle()
+                .fill(store.connectedDevice != nil ? (store.isMappingEnabled ? Color.green : Color.orange) : Color.secondary.opacity(0.45))
+                .frame(width: 8, height: 8)
 
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(store.connectedDevice?.productName ?? "No Controller")
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(1)
-                    if let dev = store.connectedDevice {
-                        Text("\(dev.transport.rawValue) • \(Int(store.packetRateHz.rounded())) Hz")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("Waiting for USB or BT")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(store.connectedDevice?.productName ?? "No Controller")
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                if let dev = store.connectedDevice {
+                    Text("\(dev.transport.rawValue) • \(Int(store.packetRateHz.rounded())) Hz")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Waiting for USB or BT")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
-                Spacer()
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 10)
-            .padding(.top, 4)
+            Spacer(minLength: 4)
         }
-        .background(.bar)
-    }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
 
-    private func detailHeader(for section: SettingsSection) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: section.icon)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(section.badgeColor.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(section.rawValue)
-                    .font(.title3.weight(.semibold))
-                Text(section.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        return Group {
+            if #available(macOS 26.0, *) {
+                row.glassEffect(.regular, in: Capsule())
+            } else {
+                row
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.75))
             }
-
-            Spacer()
-
-            Toggle(store.isMappingEnabled ? "Active" : "Paused", isOn: $store.isMappingEnabled)
-                .toggleStyle(.switch)
-                .controlSize(.small)
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 12)
     }
 
     @ViewBuilder
@@ -201,6 +299,8 @@ struct ControlsWindowView: View {
 
     private var overviewForm: some View {
         Form {
+            subtitleHeaderSection(for: .overview)
+
             Section("Controller Status") {
                 if let device = store.connectedDevice {
                     LabeledContent("Device") {
@@ -324,9 +424,9 @@ struct ControlsWindowView: View {
 
     private var trackpadForm: some View {
         Form {
-            Section("Pointer & Clicking") {
-                Toggle("Enable Trackpad", isOn: $store.config.trackpad.enabled)
+            subtitleHeaderSection(for: .trackpad)
 
+            Section("Pointer & Clicking") {
                 QuantizedSliderRow(
                     title: "Pointer Speed",
                     subtitle: "Base cursor movement multiplier",
@@ -417,17 +517,26 @@ struct ControlsWindowView: View {
             }
         }
         .formStyle(.grouped)
+        .opacity(store.config.trackpad.enabled ? 1.0 : 0.55)
+        .disabled(!store.config.trackpad.enabled)
     }
 
     // MARK: - Gyroscope
 
     private var gyroForm: some View {
         Form {
+            subtitleHeaderSection(for: .gyroscope)
+
             Section("Activation") {
-                Picker("Activation Mode", selection: $store.config.gyro.mode) {
+                Picker(
+                    "Activation Mode",
+                    selection: Binding(
+                        get: { store.config.gyro.mode == .off ? .l2 : store.config.gyro.mode },
+                        set: { store.config.gyro.mode = $0 }
+                    )
+                ) {
                     Text("Hold L2 Trigger").tag(GyroActivationMode.l2)
                     Text("Always Active").tag(GyroActivationMode.always)
-                    Text("Disabled").tag(GyroActivationMode.off)
                 }
                 .pickerStyle(.segmented)
 
@@ -536,12 +645,16 @@ struct ControlsWindowView: View {
             }
         }
         .formStyle(.grouped)
+        .opacity(isGyroEnabled ? 1.0 : 0.55)
+        .disabled(!isGyroEnabled)
     }
 
     // MARK: - Buttons
 
     private var buttonsForm: some View {
         Form {
+            subtitleHeaderSection(for: .buttons)
+
             Section("Triggers & Bumpers") {
                 buttonRow("R2 Trigger", symbol: "r2.rectangle.roundedtop.fill", action: $store.config.buttons.r2)
                 buttonRow("L1 Bumper", symbol: "l1.rectangle.roundedbottom.fill", action: $store.config.buttons.l1)
@@ -559,6 +672,8 @@ struct ControlsWindowView: View {
             }
         }
         .formStyle(.grouped)
+        .opacity(store.config.buttons.enabled ? 1.0 : 0.55)
+        .disabled(!store.config.buttons.enabled)
     }
 
     private func buttonRow(_ title: String, symbol: String, action: Binding<ButtonAction>) -> some View {
@@ -578,6 +693,8 @@ struct ControlsWindowView: View {
 
     private var gameAndSystemForm: some View {
         Form {
+            subtitleHeaderSection(for: .gameAndSystem)
+
             Section("Automatic Game / Fullscreen Pass-Through") {
                 Toggle(isOn: $store.config.gameMode.autoTrackpadOnlyInFullscreen) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -595,6 +712,8 @@ struct ControlsWindowView: View {
                     }
                 }
             }
+            .opacity(store.config.gameMode.enabled ? 1.0 : 0.55)
+            .disabled(!store.config.gameMode.enabled)
 
             Section("Windowed App Rules (Always Trackpad-Only)") {
                 HStack {
@@ -643,6 +762,8 @@ struct ControlsWindowView: View {
                     }
                 }
             }
+            .opacity(store.config.gameMode.enabled ? 1.0 : 0.55)
+            .disabled(!store.config.gameMode.enabled)
 
             Section("Advanced HID & Configuration") {
                 Toggle(isOn: $store.config.seizeDevice) {

@@ -8,10 +8,12 @@ enum GameAppDetector {
     /// either because it is in the user's custom app list or because it currently
     /// has a fullscreen window covering any active display.
     static func shouldUseTrackpadOnly(for app: NSRunningApplication, config: GameModeConfig) -> Bool {
+        guard config.enabled else { return false }
+
         let bundleID = app.bundleIdentifier?.lowercased() ?? ""
         let appName = app.localizedName?.lowercased() ?? ""
 
-        // Never auto-switch for DS4Bar itself
+        // Never auto-switch for DSMac itself
         if !bundleID.isEmpty && bundleID == Bundle.main.bundleIdentifier?.lowercased() {
             return false
         }

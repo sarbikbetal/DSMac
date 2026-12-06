@@ -120,6 +120,7 @@ public struct TrackpadConfig: Codable, Sendable, Equatable {
 }
 
 public struct GyroConfig: Codable, Sendable, Equatable {
+    public var enabled: Bool
     public var mode: GyroActivationMode
     public var sensitivityX: Double
     public var sensitivityY: Double
@@ -131,6 +132,7 @@ public struct GyroConfig: Codable, Sendable, Equatable {
     public var autoBiasEnabled: Bool
 
     public init(
+        enabled: Bool = true,
         mode: GyroActivationMode = .l2,
         sensitivityX: Double = 10.0,
         sensitivityY: Double = 10.0,
@@ -141,6 +143,7 @@ public struct GyroConfig: Codable, Sendable, Equatable {
         l2Threshold: UInt8 = 30,
         autoBiasEnabled: Bool = true
     ) {
+        self.enabled = enabled
         self.mode = mode
         self.sensitivityX = sensitivityX
         self.sensitivityY = sensitivityY
@@ -151,9 +154,30 @@ public struct GyroConfig: Codable, Sendable, Equatable {
         self.l2Threshold = l2Threshold
         self.autoBiasEnabled = autoBiasEnabled
     }
+
+    enum CodingKeys: String, CodingKey {
+        case enabled, mode, sensitivityX, sensitivityY
+        case invertX, invertY, deadzoneDegPerSec, smoothingAlpha
+        case l2Threshold, autoBiasEnabled
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        self.mode = try container.decodeIfPresent(GyroActivationMode.self, forKey: .mode) ?? .l2
+        self.sensitivityX = try container.decodeIfPresent(Double.self, forKey: .sensitivityX) ?? 10.0
+        self.sensitivityY = try container.decodeIfPresent(Double.self, forKey: .sensitivityY) ?? 10.0
+        self.invertX = try container.decodeIfPresent(Bool.self, forKey: .invertX) ?? false
+        self.invertY = try container.decodeIfPresent(Bool.self, forKey: .invertY) ?? false
+        self.deadzoneDegPerSec = try container.decodeIfPresent(Double.self, forKey: .deadzoneDegPerSec) ?? 1.5
+        self.smoothingAlpha = try container.decodeIfPresent(Double.self, forKey: .smoothingAlpha) ?? 0.35
+        self.l2Threshold = try container.decodeIfPresent(UInt8.self, forKey: .l2Threshold) ?? 30
+        self.autoBiasEnabled = try container.decodeIfPresent(Bool.self, forKey: .autoBiasEnabled) ?? true
+    }
 }
 
 public struct ButtonBindingsConfig: Codable, Sendable, Equatable {
+    public var enabled: Bool
     public var r2Threshold: UInt8
     public var r2: ButtonAction
     public var cross: ButtonAction
@@ -164,6 +188,7 @@ public struct ButtonBindingsConfig: Codable, Sendable, Equatable {
     public var share: ButtonAction
 
     public init(
+        enabled: Bool = true,
         r2Threshold: UInt8 = 40,
         r2: ButtonAction = .mouseButton(.left),
         cross: ButtonAction = .mouseButton(.left),
@@ -175,6 +200,7 @@ public struct ButtonBindingsConfig: Codable, Sendable, Equatable {
         options: ButtonAction = .key(keyCode: 126, modifiers: [.control]),
         share: ButtonAction = .none
     ) {
+        self.enabled = enabled
         self.r2Threshold = r2Threshold
         self.r2 = r2
         self.cross = cross
@@ -184,6 +210,23 @@ public struct ButtonBindingsConfig: Codable, Sendable, Equatable {
         self.options = options
         self.share = share
     }
+
+    enum CodingKeys: String, CodingKey {
+        case enabled, r2Threshold, r2, cross, circle, l1, r1, options, share
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
+        self.r2Threshold = try container.decodeIfPresent(UInt8.self, forKey: .r2Threshold) ?? 40
+        self.r2 = try container.decodeIfPresent(ButtonAction.self, forKey: .r2) ?? .mouseButton(.left)
+        self.cross = try container.decodeIfPresent(ButtonAction.self, forKey: .cross) ?? .mouseButton(.left)
+        self.circle = try container.decodeIfPresent(ButtonAction.self, forKey: .circle) ?? .mouseButton(.right)
+        self.l1 = try container.decodeIfPresent(ButtonAction.self, forKey: .l1) ?? .key(keyCode: 33, modifiers: [.command])
+        self.r1 = try container.decodeIfPresent(ButtonAction.self, forKey: .r1) ?? .key(keyCode: 30, modifiers: [.command])
+        self.options = try container.decodeIfPresent(ButtonAction.self, forKey: .options) ?? .key(keyCode: 126, modifiers: [.control])
+        self.share = try container.decodeIfPresent(ButtonAction.self, forKey: .share) ?? .none
+    }
 }
 
 public enum MappingProfileMode: String, Codable, Sendable, CaseIterable {
@@ -192,24 +235,29 @@ public enum MappingProfileMode: String, Codable, Sendable, CaseIterable {
 }
 
 public struct GameModeConfig: Codable, Sendable, Equatable {
+    public var enabled: Bool
     public var autoTrackpadOnlyInFullscreen: Bool
     public var customAppIdentifiers: [String]
 
     public init(
+        enabled: Bool = true,
         autoTrackpadOnlyInFullscreen: Bool = true,
         customAppIdentifiers: [String] = []
     ) {
+        self.enabled = enabled
         self.autoTrackpadOnlyInFullscreen = autoTrackpadOnlyInFullscreen
         self.customAppIdentifiers = customAppIdentifiers
     }
 
     enum CodingKeys: String, CodingKey {
+        case enabled
         case autoTrackpadOnlyInFullscreen
         case customAppIdentifiers
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true
         self.autoTrackpadOnlyInFullscreen = try container.decodeIfPresent(Bool.self, forKey: .autoTrackpadOnlyInFullscreen) ?? true
         self.customAppIdentifiers = try container.decodeIfPresent([String].self, forKey: .customAppIdentifiers) ?? []
     }

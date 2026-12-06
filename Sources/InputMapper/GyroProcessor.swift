@@ -46,6 +46,7 @@ public final class GyroProcessor {
     }
 
     public func isGyroActive(for state: DS4State) -> Bool {
+        guard config.enabled else { return false }
         switch config.mode {
         case .off:
             return false

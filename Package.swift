@@ -1,16 +1,15 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
-    name: "ds4-darwin",
+    name: "DSMac",
     platforms: [
         .macOS(.v13),
     ],
     products: [
         .library(name: "DS4Core", targets: ["DS4Core"]),
         .library(name: "InputMapper", targets: ["InputMapper"]),
-        .executable(name: "ds4-cli", targets: ["ds4-cli"]),
-        .executable(name: "DS4Bar", targets: ["DS4Bar"]),
+        .executable(name: "DSMac", targets: ["DSMac"]),
     ],
     targets: [
         .target(
@@ -31,12 +30,13 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "ds4-cli",
-            dependencies: ["DS4Core", "InputMapper"]
-        ),
-        .executableTarget(
-            name: "DS4Bar",
-            dependencies: ["DS4Core", "InputMapper"]
+            name: "DSMac",
+            dependencies: ["DS4Core", "InputMapper"],
+            linkerSettings: [
+                // Stamp modern SDK version into LC_BUILD_VERSION while keeping minos = 13.0
+                // so macOS 26/27 enables native Liquid Glass sidebars & toolbars.
+                .unsafeFlags(["-Xlinker", "-platform_version", "-Xlinker", "macos", "-Xlinker", "13.0", "-Xlinker", "26.0"]),
+            ]
         ),
         .testTarget(
             name: "DS4Tests",
