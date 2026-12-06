@@ -4,12 +4,20 @@ on:
   push:
     tags:
       - "v*"
+  release:
+    types:
+      - published
   workflow_dispatch:
     inputs:
       version:
         description: "Version string (e.g., 0.1.0)"
         required: false
         default: "0.1.0"
+      publish_release:
+        description: "Create or update GitHub Release (v<version>) with the built DMG"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -20,19 +28,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Run unit tests
         run: swift test
 
-      - name: Determine version
+      - name: Determine version and tag
         id: meta
         run: |
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-            VER="${GITHUB_REF_NAME#v}"
+          if [[ "${{ github.event_name }}" == "release" ]]; then
+            RAW_TAG="${{ github.event.release.tag_name }}"
+          elif [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
           else
-            VER="${{ inputs.version || '0.1.0' }}"
+            RAW_TAG="v${{ inputs.version || '0.1.0' }}"
           fi
+          VER="${RAW_TAG#v}"
+          TAG="v${VER}"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Build Universal DSMac.dmg
         env:
@@ -46,21 +61,22 @@ jobs:
           path: build/DSMac-${{ steps.meta.outputs.version }}.dmg
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: >-
+          startsWith(github.ref, 'refs/tags/v') ||
+          github.event_name == 'release' ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          DMG: build/DSMac-${{ steps.meta.outputs.version }}.dmg
         run: |
-          DMG="build/DSMac-${{ steps.meta.outputs.version }}.dmg"
           SHA="$(shasum -a 256 "$DMG")"
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" "$DMG" --clobber
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "$DMG" --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" "$DMG" \
-              --title "DSMac ${GITHUB_REF_NAME}" \
-              --generate-notes \
-              --notes-start-tag "$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || echo '')" || \
-            gh release create "${GITHUB_REF_NAME}" "$DMG" \
-              --title "DSMac ${GITHUB_REF_NAME}" \
+            gh release create "${TAG}" "$DMG" \
+              --target "${GITHUB_SHA}" \
+              --title "DSMac ${TAG}" \
               --generate-notes
           fi
-          echo "Published ${DMG} (${SHA})"
+          echo "Published ${DMG} to release ${TAG} (${SHA})"

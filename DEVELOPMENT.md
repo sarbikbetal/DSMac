@@ -112,4 +112,4 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-You can also trigger a test build manually from **GitHub Actions → Release DMG → Run workflow**.
+You can also publish a release directly from **GitHub Actions → Release DMG → Run workflow** (with `publish_release` enabled by default) or by publishing a release in the GitHub Releases UI.
