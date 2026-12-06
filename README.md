@@ -1,102 +1,71 @@
 # DSMac
 
-A native macOS Menu Bar app for the PlayStation 4 **DualShock 4 (DS4)** controller over **USB** and **Bluetooth**. It reads raw HID packets directly via `IOKit` and maps the capacitive trackpad, calibrated gyroscope, and controller buttons to native macOS `CoreGraphics` mouse, trackpad gesture, and keyboard events—with zero third-party dependencies.
+**Use your PlayStation controller's trackpad, motion gyro, and buttons to control macOS.**
+
+DSMac is a lightweight macOS menu bar utility that turns a **PlayStation 4 (DualShock 4)** controller into a smooth multi-touch trackpad, gyro pointer, and shortcut controller over **USB** or **Bluetooth**.
+
+---
 
 ## Features
 
-- **USB & Bluetooth Support**
-  - Supports DualShock 4 v1 (`0x05C4`), v2 (`0x09CC`), and the USB Wireless Adaptor (`0x0BA0`).
-  - Automatically requests factory IMU calibration feature reports (`0x02` over USB, `0x05` over Bluetooth), unlocking extended 78-byte `0x11` Bluetooth reports for full gyro and trackpad telemetry.
-- **Native macOS Trackpad Gestures**
-  - **1-finger pointer control** with toggleable velocity acceleration, adaptive low-speed pointer stabilization (1-Euro filter + micro-anchor deadzone), and sub-pixel floating-point positioning.
-  - **Tap-to-click** (1-finger left click, 2-finger right click) and **physical pad click / drag** (left click or right-side/2-finger right click).
-  - **2-finger 2D panning & horizontal scrolling** with native macOS scroll phases (`began`/`changed`/`ended`), rubber-banding, swipe navigation, and inertial momentum coasting.
-  - **Pinch-to-zoom** via native macOS continuous magnify gestures (or `⌘+` / `⌘-` fallback mode).
-- **Gyroscope Cursor Control**
-  - **Roll → X axis**, **Pitch → Y axis** (both independently invertible).
-  - Activated by holding **L2** by default (or `Always` / `Off`), with soft deadzone, response crispness smoothing, and automatic stationary drift calibration.
-- **Automatic Game / Fullscreen Pass-Through**
-  - Switches to **Trackpad Only** mode (releasing button bindings, gyro, and HID seizure) automatically whenever the frontmost app enters fullscreen—or for specific user-selected windowed apps—so games receive clean controller inputs with zero overlap.
-- **Liquid Glass macOS UI (`DSMac`)**
-  - Menu bar Control Center popover with live connection status, battery %, polling rate (Hz), profile switcher, and quick speed sliders.
-  - Full Settings window featuring a native Liquid Glass Finder-style sidebar on macOS 26+ (with graceful vibrancy fallback on macOS 13–15) and independent per-section enable toggles.
+- **Multi-Touch Trackpad** — Smooth 1-finger cursor movement with pointer acceleration & micro-jitter stabilization, tap-to-click, physical pad click & drag, 2-finger inertial scrolling, and native pinch-to-zoom.
+- **Gyroscope Pointer** — Point and aim by tilting your controller (hold `L2` or keep always active), with automatic drift calibration when the controller rests still.
+- **Customizable Buttons** — Assign clicks, browser Back/Forward, Mission Control, Play/Pause, Undo, or Escape to controller triggers, bumpers, and face buttons.
+- **Automatic Game Mode** — Automatically switches to **Trackpad Only** whenever a fullscreen game is active (or for specific apps you choose), so games get clean controller input without double-inputs.
+- **Menu Bar Quick Controls** — Check battery %, connection type (USB / Bluetooth), and live polling rate, or tweak pointer and gyro speeds directly from the menu bar.
 
-## Requirements
+---
 
-- macOS 13.0 (Ventura) or later (Liquid Glass UI automatically enabled on macOS 26+)
-- Swift 6.2+ / Xcode Command Line Tools
-- macOS Privacy permissions for `DSMac.app`:
-  - **System Settings → Privacy & Security → Accessibility** (required to move the cursor and send clicks/keys)
-  - **System Settings → Privacy & Security → Input Monitoring** (required to read raw HID reports)
+## Download & Install
 
-## Installation
+**Requires macOS 13 (Ventura) or later** · Universal app (Apple Silicon & Intel)
 
-### Download DMG (Recommended)
+1. Download the latest **`DSMac-<version>.dmg`** from the [**Releases**](../../releases) page.
+2. Open the `.dmg` file and drag **`DSMac`** into your **`Applications`** folder.
+3. Launch **`DSMac`** from Applications:
+   - *First-launch note:* Because DSMac is distributed directly as free open-source software outside the Mac App Store, macOS may ask you to confirm opening it. **Right-click `DSMac.app` → Open** (or go to **System Settings → Privacy & Security → Open Anyway**).
+4. Grant the two required macOS permissions when prompted:
+   - **Accessibility** — lets DSMac move the cursor, click, scroll, and trigger shortcuts.
+   - **Input Monitoring** — lets DSMac read trackpad and motion sensor data from your controller.
 
-1. Download the latest `DSMac-<version>.dmg` from [**GitHub Releases**](../../releases).
-2. Open the `.dmg` and drag **`DSMac.app`** into **`Applications`**.
-3. If macOS Gatekeeper blocks the unsigned open-source build on first launch, either:
-   - **Right-click** `DSMac.app` → **Open**, or go to **System Settings → Privacy & Security → Open Anyway**, or
-   - Run once in Terminal: `xattr -cr /Applications/DSMac.app`
-4. Grant **Accessibility** and **Input Monitoring** permissions when prompted.
+Once running, look for the **controller icon** in your macOS menu bar.
 
-### Build from Source
+---
 
-Build a universal (`arm64` + `x86_64`) `.dmg` installer or `.app` bundle locally:
+## Connecting Your Controller
 
-```bash
-# Build compressed DSMac-0.1.0.dmg (includes DSMac.app + Applications shortcut)
-./scripts/build-dmg.sh
+- **USB:** Plug your controller directly into your Mac with a USB data cable.
+- **Bluetooth:** Hold the **PS + Share** buttons on your DualShock 4 until the light bar flashes rapidly, then pair **Wireless Controller** in **System Settings → Bluetooth**.
 
-# Or build just build/DSMac.app
-./scripts/bundle-app.sh
-open build/DSMac.app
-```
+DSMac detects your controller automatically as soon as it connects.
 
-Or run directly during development via SwiftPM:
-
-```bash
-swift run DSMac
-```
-
-Settings are automatically saved to `~/Library/Application Support/DSMac/config.json`.
+---
 
 ## Default Controls
 
-| DS4 Input | Default Action |
-|---|---|
-| 1-finger drag on trackpad | Move cursor |
-| 1-finger tap / physical click | Left click (hold click + drag to drag) |
-| 2-finger tap / right-side click | Right click |
-| 2-finger drag | 2D pan / horizontal & vertical scroll with momentum |
-| 2-finger pinch / spread | Pinch-to-zoom (`magnify` gesture) |
-| Hold `L2` + tilt (Roll/Pitch) | Gyro cursor movement |
-| `R2` / `Cross (✕)` | Left click |
-| `Circle (○)` | Right click |
-| `L1` / `R1` | Back (`⌘[`) / Forward (`⌘]`) |
-| `Options` | Mission Control (`⌃↑`) |
+| Controller Input | macOS Action |
+| :--- | :--- |
+| **1-finger slide on trackpad** | Move cursor |
+| **1-finger tap / pad click** | Left click (hold click + slide to drag) |
+| **2-finger tap / right-side click** | Right click |
+| **2-finger slide** | 2D vertical & horizontal scroll with momentum |
+| **2-finger pinch / spread** | Zoom in / out |
+| **Hold `L2` + tilt controller** | Gyro cursor movement |
+| **`R2` / `Cross (✕)`** | Left click |
+| **`Circle (○)`** | Right click |
+| **`L1` / `R1`** | Navigate Back (`⌘[`) / Forward (`⌘]`) |
+| **`Options`** | Mission Control (`⌃↑`) |
 
-## Project Structure
+Every feature section (**Trackpad**, **Gyroscope**, **Buttons**, and **Game & System**) can be customized or toggled on/off independently from **Settings…** in the menu bar popover.
 
-```text
-├── .github/workflows/
-│   └── release.yml            # Builds Universal DMG & publishes GitHub Releases on v* tags
-├── Package.swift
-├── scripts/
-│   ├── build-dmg.sh           # Packages universal DSMac.app + /Applications into a .dmg
-│   ├── bundle-app.sh          # Builds universal release DSMac.app with icon & Info.plist
-│   └── generate-icon.swift    # Generates multi-resolution AppIcon.icns via CoreGraphics
-├── Sources/
-│   ├── DS4Core/               # IOKit HID discovery, USB/BT calibration, report parser
-│   ├── InputMapper/           # Trackpad & gyro processors, MappingEngine, CGEventEmitter
-│   └── DSMac/                 # SwiftUI Menu Bar app & Settings window
-└── Tests/
-    └── DS4Tests/              # Unit tests for packet parsing & gesture/gyro state machines
-```
+---
 
-## Development & Testing
+## Building from Source & Contributing
 
-```bash
-swift build
-swift test
-```
+Want to build DSMac yourself or contribute? See [**DEVELOPMENT.md**](DEVELOPMENT.md) for architecture details, build scripts, and testing instructions.
+
+---
+
+## License
+
+DSMac is free and open-source software licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-or-later`).
